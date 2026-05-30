@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>App Store Yorum Analizi</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: #0f0f1a; color: #e0e0e0; min-height: 100vh; }
+        .header { background: linear-gradient(135deg, #1a1a2e, #16213e); padding: 25px 30px; border-bottom: 1px solid #333; }
+        .header h1 { font-size: 1.5rem; color: #fff; }
+        .header p { color: #888; margin-top: 5px; font-size: 0.9rem; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 30px; }
+
+        .arama-panel { background: #1a1a2e; border-radius: 12px; padding: 30px; border: 1px solid #333; margin-bottom: 30px; text-align: center; }
+        .arama-panel h2 { color: #fff; margin-bottom: 8px; }
+        .arama-panel p { color: #888; font-size: 0.9rem; margin-bottom: 25px; }
+        .arama-kutu { display: flex; gap: 10px; max-width: 500px; margin: 0 auto; }
+        .arama-kutu input { flex: 1; background: #0f0f1a; color: #e0e0e0; border: 1px solid #444; border-radius: 10px; padding: 14px 18px; font-size: 1rem; }
+        .arama-kutu input:focus { outline: none; border-color: #4fc3f7; }
+        .btn-ara { background: linear-gradient(135deg, #4fc3f7, #7c4dff); color: white; border: none; border-radius: 10px; padding: 14px 25px; font-size: 1rem; cursor: pointer; font-weight: 600; white-space: nowrap; }
+        .btn-ara:hover { opacity: 0.85; }
+        .populer { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 15px; }
+        .populer-btn { background: #0f0f1a; border: 1px solid #333; color: #888; padding: 6px 14px; border-radius: 20px; cursor: pointer; font-size: 0.8rem; transition: all 0.2s; }
+        .populer-btn:hover { border-color: #4fc3f7; color: #4fc3f7; }
+
+        .yukluyor { text-align: center; padding: 50px; display: none; }
+        .spinner { display: inline-block; width: 45px; height: 45px; border: 4px solid #333; border-top-color: #4fc3f7; border-radius: 50%; animation: spin 0.8s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .yukluyor p { color: #888; margin-top: 15px; font-size: 0.95rem; }
+        .yukluyor span { color: #4fc3f7; }
+
+        .hata { background: #3a1b1b; border: 1px solid #ef5350; border-radius: 10px; padding: 20px; text-align: center; color: #ef5350; display: none; margin-bottom: 20px; }
+
+        .dashboard { display: none; }
+        .dashboard-baslik { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .dashboard-baslik h2 { color: #fff; font-size: 1.2rem; }
+        .btn-yeni { background: #333; color: #aaa; border: none; border-radius: 8px; padding: 8px 16px; cursor: pointer; font-size: 0.85rem; }
+        .btn-yeni:hover { background: #444; }
+
+        .stat-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 15px; margin-bottom: 25px; }
+        .stat-kart { background: #1a1a2e; border-radius: 12px; padding: 20px; text-align: center; border: 1px solid #333; }
+        .stat-kart .sayi { font-size: 2rem; font-weight: bold; margin-bottom: 5px; }
+        .stat-kart .etiket { font-size: 0.78rem; color: #888; }
+        .toplam .sayi { color: #4fc3f7; }
+        .pozitif-stat .sayi { color: #66bb6a; }
+        .negatif-stat .sayi { color: #ef5350; }
+        .notr-stat .sayi { color: #ffa726; }
+        .puan-stat .sayi { color: #ab47bc; }
+
+        .alt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 25px; }
+        .panel { background: #1a1a2e; border-radius: 12px; padding: 25px; border: 1px solid #333; }
+        .panel h3 { color: #fff; margin-bottom: 20px; font-size: 1rem; }
+
+        .duygu-bar { display: flex; height: 22px; border-radius: 11px; overflow: hidden; margin-bottom: 12px; }
+        .duygu-pozitif { background: #66bb6a; }
+        .duygu-negatif { background: #ef5350; }
+        .duygu-notr { background: #ffa726; }
+        .duygu-etiketler { display: flex; justify-content: space-between; font-size: 0.8rem; }
+
+        .kategori-listesi { display: flex; flex-direction: column; gap: 10px; }
+        .kategori-item { display: flex; align-items: center; gap: 10px; }
+        .kategori-isim { width: 130px; font-size: 0.83rem; color: #aaa; text-transform: capitalize; }
+        .kategori-bar-bg { flex: 1; background: #333; border-radius: 5px; height: 8px; }
+        .kategori-bar-dolu { height: 8px; border-radius: 5px; background: linear-gradient(90deg, #4fc3f7, #7c4dff); }
+        .kategori-sayi { font-size: 0.8rem; color: #666; width: 25px; text-align: right; }
+
+        .yorumlar-listesi { display: flex; flex-direction: column; gap: 12px; }
+        .yorum-kart { background: #0f0f1a; border-radius: 10px; padding: 16px; border: 1px solid #2a2a3e; }
+        .yorum-ust { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; gap: 10px; }
+        .yorum-baslik { font-size: 0.9rem; font-weight: 600; color: #fff; }
+        .yorum-sagust { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+        .badge { padding: 3px 10px; border-radius: 20px; font-size: 0.73rem; font-weight: bold; }
+        .badge.pozitif { background: #1b3a2d; color: #66bb6a; }
+        .badge.negatif { background: #3a1b1b; color: #ef5350; }
+        .badge.nötr, .badge.notr { background: #3a2e1b; color: #ffa726; }
+        .appstore-puan { font-size: 0.78rem; color: #888; }
+        .yorum-metin { font-size: 0.85rem; color: #aaa; margin-bottom: 8px; line-height: 1.5; }
+        .yorum-ozet { font-size: 0.8rem; color: #4fc3f7; font-style: italic; margin-bottom: 8px; }
+        .yorum-kategoriler { display: flex; gap: 6px; flex-wrap: wrap; }
+        .kat-badge { background: #1a1a2e; border: 1px solid #333; color: #777; padding: 2px 8px; border-radius: 10px; font-size: 0.72rem; }
+
+        @media (max-width: 900px) {
+            .stat-grid { grid-template-columns: repeat(3, 1fr); }
+            .alt-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>📱 App Store Yorum Analizi</h1>
+    <p>Herhangi bir uygulamanın son yorumlarını AI ile analiz et</p>
+</div>
+
+<div class="container">
+    <div class="arama-panel" id="arama-panel">
+        <h2>🔍 Uygulama Ara</h2>
+        <p>Analiz etmek istediğin uygulamanın adını yaz</p>
+        <div class="arama-kutu">
+            <input type="text" id="uygulama-input" placeholder="Örn: Instagram, YouTube, TikTok..." onkeydown="enterKontrol(event)">
+            <button class="btn-ara" onclick="analizBaslat()">Analiz Et</button>
+        </div>
+        <div class="populer">
+            <span style="font-size:0.8rem;color:#555;align-self:center;">Popüler:</span>
+            <button class="populer-btn" onclick="hizliAra('Instagram')">Instagram</button>
+            <button class="populer-btn" onclick="hizliAra('YouTube')">YouTube</button>
+            <button class="populer-btn" onclick="hizliAra('TikTok')">TikTok</button>
+            <button class="populer-btn" onclick="hizliAra('Spotify')">Spotify</button>
+            <button class="populer-btn" onclick="hizliAra('WhatsApp')">WhatsApp</button>
+            <button class="populer-btn" onclick="hizliAra('Twitter')">Twitter</button>
+        </div>
+    </div>
+
+    <div class="hata" id="hata"></div>
+
+    <div class="yukluyor" id="yukluyor">
+        <div class="spinner"></div>
+        <p id="yukluyor-metin">App Store'dan yorumlar çekiliyor... <span id="sayac"></span></p>
+    </div>
+
+    <div class="dashboard" id="dashboard">
+        <div class="dashboard-baslik">
+            <h2 id="dashboard-baslik-metin"></h2>
+            <button class="btn-yeni" onclick="yeniArama()">← Yeni Arama</button>
+        </div>
+
+        <div class="stat-grid">
+            <div class="stat-kart toplam">
+                <div class="sayi" id="stat-toplam">0</div>
+                <div class="etiket">Toplam Yorum</div>
+            </div>
+            <div class="stat-kart pozitif-stat">
+                <div class="sayi" id="stat-pozitif">0</div>
+                <div class="etiket">Pozitif 😊</div>
+            </div>
+            <div class="stat-kart negatif-stat">
+                <div class="sayi" id="stat-negatif">0</div>
+                <div class="etiket">Negatif 😞</div>
+            </div>
+            <div class="stat-kart notr-stat">
+                <div class="sayi" id="stat-notr">0</div>
+                <div class="etiket">Nötr 😐</div>
+            </div>
+            <div class="stat-kart puan-stat">
+                <div class="sayi" id="stat-puan">0</div>
+                <div class="etiket">AI Puanı ⭐</div>
+            </div>
+        </div>
+
+        <div class="alt-grid">
+            <div class="panel">
+                <h3>😊 Duygu Dağılımı</h3>
+                <div class="duygu-bar" id="duygu-bar"></div>
+                <div class="duygu-etiketler">
+                    <span id="etiket-pozitif" style="color:#66bb6a;"></span>
+                    <span id="etiket-notr" style="color:#ffa726;"></span>
+                    <span id="etiket-negatif" style="color:#ef5350;"></span>
+                </div>
+            </div>
+            <div class="panel">
+                <h3>🏷️ En Çok Bahsedilen Konular</h3>
+                <div class="kategori-listesi" id="kategori-listesi"></div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h3>💬 Yorum Detayları</h3>
+            <div class="yorumlar-listesi" id="yorumlar-listesi"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function enterKontrol(e) {
+        if (e.key === "Enter") analizBaslat();
+    }
+
+    function hizliAra(uygulama) {
+        document.getElementById("uygulama-input").value = uygulama;
+        analizBaslat();
+    }
+
+    function yeniArama() {
+        document.getElementById("dashboard").style.display = "none";
+        document.getElementById("arama-panel").style.display = "block";
+        document.getElementById("uygulama-input").value = "";
+        document.getElementById("hata").style.display = "none";
+    }
+
+    async function analizBaslat() {
+        const uygulama = document.getElementById("uygulama-input").value.trim();
+        if (!uygulama) return alert("Lütfen uygulama adı gir!");
+
+        document.getElementById("hata").style.display = "none";
+        document.getElementById("dashboard").style.display = "none";
+        document.getElementById("arama-panel").style.display = "none";
+        document.getElementById("yukluyor").style.display = "block";
+        document.getElementById("yukluyor-metin").innerHTML = `<b>${uygulama}</b> için App Store'dan yorumlar çekiliyor...`;
+
+        // Uygulama ID bul
+        const araResponse = await fetch("/ara", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ uygulama })
+        });
+
+        if (!araResponse.ok) {
+            document.getElementById("yukluyor").style.display = "none";
+            document.getElementById("arama-panel").style.display = "block";
+            const hata = document.getElementById("hata");
+            hata.textContent = `"${uygulama}" bulunamadı. Farklı bir isim dene.`;
+            hata.style.display = "block";
+            return;
+        }
+
+        const araData = await araResponse.json();
+        document.getElementById("yukluyor-metin").innerHTML = `AI yorumları analiz ediyor... Bu biraz sürebilir ☕`;
+
+        // Analiz yap
+        const analizResponse = await fetch("/analiz", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: araData.id, uygulama })
+        });
+
+        document.getElementById("yukluyor").style.display = "none";
+
+        if (!analizResponse.ok) {
+            document.getElementById("arama-panel").style.display = "block";
+            const hata = document.getElementById("hata");
+            hata.textContent = "Yorumlar çekilemedi. Tekrar dene.";
+            hata.style.display = "block";
+            return;
+        }
+
+        const data = await analizResponse.json();
+        dashboardGoster(data, uygulama);
+    }
+
+    function dashboardGoster(data, uygulama) {
+        const ist = data.istatistik;
+        const sonuclar = data.sonuclar;
+
+        document.getElementById("dashboard-baslik-metin").textContent = `📱 ${uygulama} — Son ${ist.toplam} Yorum Analizi`;
+        document.getElementById("stat-toplam").textContent = ist.toplam;
+        document.getElementById("stat-pozitif").textContent = ist.pozitif;
+        document.getElementById("stat-negatif").textContent = ist.negatif;
+        document.getElementById("stat-notr").textContent = ist.notr;
+        document.getElementById("stat-puan").textContent = ist.ort_puan;
+
+        const pozPct = (ist.pozitif / ist.toplam * 100).toFixed(1);
+        const negPct = (ist.negatif / ist.toplam * 100).toFixed(1);
+        const notrPct = (ist.notr / ist.toplam * 100).toFixed(1);
+
+        document.getElementById("duygu-bar").innerHTML = `
+            <div class="duygu-pozitif" style="width:${pozPct}%"></div>
+            <div class="duygu-notr" style="width:${notrPct}%"></div>
+            <div class="duygu-negatif" style="width:${negPct}%"></div>
+        `;
+        document.getElementById("etiket-pozitif").textContent = `Pozitif ${pozPct}%`;
+        document.getElementById("etiket-notr").textContent = `Nötr ${notrPct}%`;
+        document.getElementById("etiket-negatif").textContent = `Negatif ${negPct}%`;
+
+        const kategoriler = ist.kategoriler;
+        const maxKat = Math.max(...Object.values(kategoriler));
+        const katSirali = Object.entries(kategoriler).sort((a, b) => b[1] - a[1]);
+        document.getElementById("kategori-listesi").innerHTML = katSirali.map(([kat, sayi]) => `
+            <div class="kategori-item">
+                <span class="kategori-isim">${kat}</span>
+                <div class="kategori-bar-bg">
+                    <div class="kategori-bar-dolu" style="width:${(sayi/maxKat*100)}%"></div>
+                </div>
+                <span class="kategori-sayi">${sayi}</span>
+            </div>
+        `).join("");
+
+        document.getElementById("yorumlar-listesi").innerHTML = sonuclar.map(s => `
+            <div class="yorum-kart">
+                <div class="yorum-ust">
+                    <div class="yorum-baslik">${s.baslik || "Yorum"}</div>
+                    <div class="yorum-sagust">
+                        <span class="appstore-puan">App Store: ${"⭐".repeat(parseInt(s.appstore_puan) || 0)}</span>
+                        <span class="badge ${s.duygu}">${s.duygu === "pozitif" ? "😊" : s.duygu === "negatif" ? "😞" : "😐"} ${s.duygu}</span>
+                    </div>
+                </div>
+                <div class="yorum-metin">"${s.yorum}"</div>
+                <div class="yorum-ozet">💡 ${s.ozet}</div>
+                <div class="yorum-kategoriler">
+                    ${s.kategoriler.map(k => `<span class="kat-badge">${k}</span>`).join("")}
+                </div>
+            </div>
+        `).join("");
+
+        document.getElementById("dashboard").style.display = "block";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+</script>
+</body>
+</html>
